@@ -1,111 +1,62 @@
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 
-# Vagrantfile API/syntax version. Don't touch unless you know what you're doing!
-VAGRANTFILE_API_VERSION = "2"
+# All Vagrant configuration is done below. The "2" in Vagrant.configure
+# configures the configuration version (we support older styles for
+# backwards compatibility). Please don't change it unless you know what
+# you're doing.
+Vagrant.configure("2") do |config|
+  config.vm.box = "generic/ubuntu1804"
+  config.vm.box_version = "4.3.12"
 
-Vagrant.configure(VAGRANTFILE_API_VERSION) do |config|
-  config.vm.box = "genebean/centos-7-puppet-agent"
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine. In the example below,
+  # accessing "localhost:8080" will access port 80 on the guest machine.
+  # NOTE: This will enable public access to the opened port
+  # config.vm.network "forwarded_port", guest: 80, host: 8080
+  config.vm.network "forwarded_port", guest: 443, host: 9443
+  config.vm.network "forwarded_port", guest: 8080, host: 8080
 
-  if Vagrant.has_plugin?("vagrant-cachier")
-    # Configure cached packages to be shared between instances of the same base box.
-    # More info on http://fgrehm.viewdocs.io/vagrant-cachier/usage
-    config.cache.scope = :box
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine and only allow access
+  # via 127.0.0.1 to disable public access
+  # config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
+
+  # Create a private network, which allows host-only access to the machine
+  # using a specific IP.
+  # config.vm.network "private_network", ip: "192.168.33.10"
+
+  # Create a public network, which generally matched to bridged network.
+  # Bridged networks make the machine appear as another physical device on
+  # your network.
+  # config.vm.network "public_network"
+
+  # Share an additional folder to the guest VM. The first argument is
+  # the path on the host to the actual folder. The second argument is
+  # the path on the guest to mount the folder. And the optional third
+  # argument is a set of non-required options.
+  # config.vm.synced_folder "../data", "/vagrant_data"
+
+  # Disable the default share of the current code directory. Doing this
+  # provides improved isolation between the vagrant box and your host
+  # by making sure your Vagrantfile isn't accessible to the vagrant box.
+  # If you use this you may want to enable additional shared subfolders as
+  # shown above.
+  # config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # Provider-specific configuration so you can fine-tune various
+  # backing providers for Vagrant. These expose provider-specific options.
+  # Example for VirtualBox:
+  #
+  config.vm.provider "virtualbox" do |vb|
+    vb.memory = "8192"
+    vb.cpus = 2
   end
-
-  config.vm.define "foreman" do |foreman|
-    foreman.vm.hostname = "foreman.localdomain"
-
-    foreman.vm.provision "shell", inline: "systemctl restart network"
-  	foreman.vm.provision "shell", inline: "yum clean all"
-  	foreman.vm.provision "shell", inline: "rpm -ivh --replacepkgs https://yum.theforeman.org/releases/1.14/el7/x86_64/foreman-release.rpm"
-  	foreman.vm.provision "shell", inline: "yum -y install foreman-installer"
-
-    # --foreman-foreman-url='https://enc.localdomain' --foreman-passenger-interface=eth1
-    # --foreman-server-ssl-cert --foreman-server-ssl-chain --foreman-server-ssl-key Defines Apache mod_ssl cert files.
-  	foreman.vm.provision "shell", inline: <<-EOF
-      until foreman-installer --foreman-admin-password='password' \
-        --puppet-server-implementation='puppetserver' \
-        --puppet-server-jvm-max-heap-size='768m' --puppet-server-jvm-min-heap-size='768m' \
-        --enable-foreman-compute-vmware --enable-foreman-plugin-bootdisk \
-    	  --enable-foreman-plugin-default-hostgroup --enable-foreman-plugin-hooks \
-        --enable-foreman-plugin-setup --enable-foreman-plugin-tasks \
-    	  --enable-foreman-plugin-puppetdb \
-        --foreman-plugin-puppetdb-address='https://localhost:8081/pdb/cmd/v1' \
-        --foreman-plugin-puppetdb-dashboard-address='http://localhost:8080/pdb/dashboard' \
-        --foreman-proxy-realm=false
-      do
-        echo 'Foreman install failed, running it again.'
-      done
-    EOF
-
-    foreman.vm.provision "shell", inline: "echo '*.localdomain' > /etc/puppetlabs/puppet/autosign.conf"
-    foreman.vm.provision "shell", inline: "puppet apply /vagrant/scripts/local-hosts.pp"
-
-    foreman.vm.provision "shell", inline: "puppet module install theforeman-puppet"
-    foreman.vm.provision "shell", inline: "puppet module install theforeman-foreman"
-    foreman.vm.provision "shell", inline: "puppet module install puppetlabs-puppetdb"
-    foreman.vm.provision "shell", inline: "puppet module install puppet-r10k"
-    foreman.vm.provision "shell", inline: "puppet apply /vagrant/scripts/bootstrap-master-1.pp"
-    foreman.vm.provision "shell", inline: "puppet apply /vagrant/scripts/bootstrap-master-2.pp" # starts using PuppetDB
-    foreman.vm.provision "shell", inline: "puppet apply /vagrant/scripts/bootstrap-master-3.pp" # adds r10k
-    foreman.vm.provision "shell", inline: "/usr/bin/r10k deploy environment --puppetfile --verbose"
-    foreman.vm.provision "shell", inline: "puppet agent -t || echo 'sleeping for a minute and trying again...'; sleep 60; puppet agent -t"
-
-    # TODO: WebHook listener
-
-    foreman.vm.network "private_network", ip: "172.28.128.22"
-
-    foreman.vm.provider :virtualbox do |vb|
-          vb.customize ["modifyvm", :id, "--memory", "2048"]
-          vb.customize ["modifyvm", :id, "--cpus", "2"]
-      end
-  end
-
-
-  config.vm.define "proxy" do |proxy|
-    proxy.vm.hostname = "proxy.localdomain"
-
-    proxy.vm.provision "shell", inline: "systemctl restart network"
-    proxy.vm.provision "shell", inline: "puppet apply /vagrant/scripts/local-hosts.pp"
-    proxy.vm.provision "shell", inline: "puppet module install theforeman-puppet"
-    proxy.vm.provision "shell", inline: "puppet module install puppetlabs-haproxy"
-    proxy.vm.provision "shell", inline: "puppet apply /vagrant/scripts/proxy.pp"
-    proxy.vm.provision "shell", inline: "puppet apply /vagrant/scripts/bootstrap-agent-install.pp"
-    proxy.vm.provision "shell", inline: "rm -rf /etc/puppetlabs/code/environments/production/modules/*"
-    proxy.vm.provision "shell", inline: "puppet agent -t || echo 'sleeping for a minute and trying again...'; sleep 60; puppet agent -t"
-
-    proxy.vm.network "private_network", ip: "172.28.128.20"
-    proxy.vm.network "forwarded_port", guest:  443, host: 8443
-    proxy.vm.network "forwarded_port", guest: 8081, host: 8081
-    proxy.vm.network "forwarded_port", guest: 8888, host: 8888
-    proxy.vm.network "forwarded_port", guest: 9000, host: 9000
-  end
-
-  config.vm.define "client" do |client|
-    client.vm.hostname = "client.localdomain"
-
-    client.vm.provision "shell", inline: "systemctl restart network"
-    client.vm.provision "shell", inline: "puppet apply /vagrant/scripts/local-hosts.pp"
-    client.vm.provision "shell", inline: "puppet module install theforeman-puppet"
-    client.vm.provision "shell", inline: "puppet apply /vagrant/scripts/bootstrap-agent-install.pp"
-    client.vm.provision "shell", inline: "rm -rf /etc/puppetlabs/code/environments/production/modules/*"
-    client.vm.provision "shell", inline: "puppet agent -t || echo 'sleeping for a minute and trying again...'; sleep 60; puppet agent -t"
-
-    client.vm.network "private_network", ip: "172.28.128.23"
-  end
-
-
-  config.vm.provider "vmware_desktop" do |v|
-    v.gui = false
-  end
-
-  config.vm.provider "vmware_fusion" do |v|
-    v.gui = false
-  end
-
-  config.vm.provider "virtualbox" do |v|
-    v.gui = false
-  end
-
+  # Enable provisioning with a shell script. Additional provisioners such as
+  # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
+  # documentation for more information about their specific syntax and use.
+  # config.vm.provision "shell", inline: <<-SHELL
+  #   apt-get update
+  #   apt-get install -y apache2
+  # SHELL
 end

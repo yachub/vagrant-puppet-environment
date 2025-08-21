@@ -1,0 +1,248 @@
+wget https://apt.puppet.com/eol-releases/puppet5-release-bionic.deb
+apt install ./puppet5-release-bionic.deb
+apt-key del 4528B6CD9E61EF26
+apt-key adv --recv-keys --keyserver keyserver.ubuntu.com 4528B6CD9E61EF26
+puppet module install theforeman-foreman --version 17.0.0
+puppet module install theforeman-puppet --version 15.1.0
+puppet module install theforeman-puppetserver_foreman --version 1.0.0
+puppet module install puppetlabs-puppetdb --version 7.14.0
+puppet module install theforeman-foreman_proxy --version 18.2.0
+
+/etc/puppetlabs/code/environments/production/modules
+├── camptocamp-systemd (v2.12.0)
+├── herculesteam-augeasproviders_core (v2.7.0)
+├── herculesteam-augeasproviders_sysctl (v2.6.2)
+├── puppet-extlib (v5.3.0)
+├── puppet-redis (v6.1.0)
+├── puppetlabs-apache (v5.10.0)
+├── puppetlabs-apt (v7.7.1)
+├── puppetlabs-concat (v6.4.0)
+├── puppetlabs-inifile (v4.4.0)
+├── puppetlabs-postgresql (v7.5.0)
+├── puppetlabs-stdlib (v6.6.0)
+├── puppetlabs-translate (v2.2.0)
+├── theforeman-foreman (v17.0.0)
+├── theforeman-puppet (v15.1.0)
+└── theforeman-puppetserver_foreman (v1.0.0)
+
+foreman::repos::apt { 'foreman':
+  key          => '5B7C3E5A735BCB4D615829DC0BDDA991FD7AAC8A',
+  key_location => 'https://archivedeb.theforeman.org/keyring.gpg',
+  location     => 'https://archivedeb.theforeman.org/',
+}
+
+$ciphers = [
+  'TLS_AES_256_GCM_SHA384',
+  'TLS_AES_128_GCM_SHA256',
+  'TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_DHE_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_DHE_DSS_WITH_AES_256_GCM_SHA384',
+  'TLS_DHE_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_DHE_DSS_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_DHE_RSA_WITH_AES_256_CBC_SHA256',
+  'TLS_DHE_DSS_WITH_AES_256_CBC_SHA256',
+  'TLS_DHE_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_DHE_DSS_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDH_ECDSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDH_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDH_ECDSA_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDH_ECDSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDH_RSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDH_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA',
+  'TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA',
+  'TLS_DHE_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_DHE_DSS_WITH_AES_256_CBC_SHA',
+  'TLS_DHE_RSA_WITH_AES_128_CBC_SHA',
+  'TLS_DHE_DSS_WITH_AES_128_CBC_SHA',
+  'TLS_ECDH_ECDSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDH_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA',
+  'TLS_ECDH_RSA_WITH_AES_128_CBC_SHA',
+  'TLS_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_RSA_WITH_AES_256_CBC_SHA256',
+  'TLS_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_RSA_WITH_AES_128_CBC_SHA',
+]
+
+class { 'puppet':
+  server              => true,
+  server_reports      => 'puppetdb',
+  #server_reports      => 'puppetdb,foreman',
+  server_storeconfigs => true,
+  server_common_modules_path => [],
+  server_ssl_protocols => ['TLSv1', 'TLSv1.1', 'TLSv1.2'],
+  server_cipher_suites => $ciphers,
+}
+
+#class { 'foreman::repo':
+#  repo => '2.5',
+#}
+foreman::repos::apt { 'foreman':
+  repo => '2.5',
+  key          => '5B7C3E5A735BCB4D615829DC0BDDA991FD7AAC8A',
+  key_location => 'https://archivedeb.theforeman.org/keyring.gpg',
+  location     => 'https://archivedeb.theforeman.org/',
+}
+
+class { 'puppetdb':
+  manage_package_repo => false,
+  ssl_protocols => 'TLSv1, TLSv1.1, TLSv1.2',
+  cipher_suites => $ciphers.join(', '),
+}
+
+class { '::puppetdb::master::config':
+  manage_storeconfigs     => false,
+  manage_report_processor => false,
+}
+
+class { 'foreman':
+  initial_admin_password => 'installroot',
+}
+
+# ExecStartPost=/bin/sleep 1 in /etc/systemd/system/redis-server.service
+# Remove ::1 from bind in /etc/redis/redis.conf
+root@ubuntu1804:/home/vagrant# ls -lah /etc/redis
+total 68K
+drwxr-xr-x  2 root  root  4.0K Aug 15 20:34 .
+drwxr-xr-x 98 root  root  4.0K Aug 15 20:34 ..
+-rw-r-----  1 redis redis  58K Jul 14  2019 redis.conf
+
+[1]+  Stopped                 apt install redis-server
+root@ubuntu1804:/home/vagrant# ls -ld /etc/redis
+drwxr-xr-x 2 root root 4096 Aug 15 20:34 /etc/redis
+root@ubuntu1804:/home/vagrant# ls -lah /etc/redis/
+total 68K
+drwxr-xr-x  2 root  root  4.0K Aug 15 20:34 .
+drwxr-xr-x 98 root  root  4.0K Aug 15 20:34 ..
+-rw-r-----  1 redis redis  58K Jul 14  2019 redis.conf
+
+root@ubuntu1804:/home/vagrant# puppet module list
+/etc/puppetlabs/code/environments/production/modules
+├── camptocamp-systemd (v2.12.0)
+├── herculesteam-augeasproviders_core (v2.7.0)
+├── herculesteam-augeasproviders_sysctl (v2.6.2)
+├── puppet-extlib (v5.3.0)
+├── puppet-redis (v6.1.0)
+├── puppetlabs-apache (v5.10.0)
+├── puppetlabs-apt (v7.7.1)
+├── puppetlabs-concat (v6.4.0)
+├── puppetlabs-firewall (v5.0.0)
+├── puppetlabs-inifile (v4.4.0)
+├── puppetlabs-postgresql (v7.5.0)
+├── puppetlabs-puppetdb (v7.14.0)
+├── puppetlabs-stdlib (v6.6.0)
+├── puppetlabs-translate (v2.2.0)
+├── puppetlabs-xinetd (v3.4.1)
+├── richardc-datacat (v0.6.2)
+├── theforeman-dhcp (v6.2.0)
+├── theforeman-dns (v8.2.0)
+├── theforeman-foreman (v17.0.0)
+├── theforeman-foreman_proxy (v18.2.0)
+├── theforeman-puppet (v15.1.0)
+├── theforeman-puppetserver_foreman (v1.0.0)
+└── theforeman-tftp (v6.0.0)
+
+
+foreman::repos::apt { 'foreman':
+  repo => '2.5',
+  key          => '5B7C3E5A735BCB4D615829DC0BDDA991FD7AAC8A',
+  key_location => 'https://archivedeb.theforeman.org/keyring.gpg',
+  location     => 'https://archivedeb.theforeman.org/',
+}
+
+$ciphers = [
+  'TLS_AES_256_GCM_SHA384',
+  'TLS_AES_128_GCM_SHA256',
+  'TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_DHE_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_DHE_DSS_WITH_AES_256_GCM_SHA384',
+  'TLS_DHE_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_DHE_DSS_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_DHE_RSA_WITH_AES_256_CBC_SHA256',
+  'TLS_DHE_DSS_WITH_AES_256_CBC_SHA256',
+  'TLS_DHE_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_DHE_DSS_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDH_ECDSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDH_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_ECDH_ECDSA_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_ECDH_ECDSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDH_RSA_WITH_AES_256_CBC_SHA384',
+  'TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDH_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA',
+  'TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA',
+  'TLS_DHE_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_DHE_DSS_WITH_AES_256_CBC_SHA',
+  'TLS_DHE_RSA_WITH_AES_128_CBC_SHA',
+  'TLS_DHE_DSS_WITH_AES_128_CBC_SHA',
+  'TLS_ECDH_ECDSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDH_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA',
+  'TLS_ECDH_RSA_WITH_AES_128_CBC_SHA',
+  'TLS_RSA_WITH_AES_256_GCM_SHA384',
+  'TLS_RSA_WITH_AES_128_GCM_SHA256',
+  'TLS_RSA_WITH_AES_256_CBC_SHA256',
+  'TLS_RSA_WITH_AES_128_CBC_SHA256',
+  'TLS_RSA_WITH_AES_256_CBC_SHA',
+  'TLS_RSA_WITH_AES_128_CBC_SHA',
+]
+
+class { 'puppet':
+  server              => true,
+  server_reports      => 'puppetdb,foreman',
+  server_external_nodes         => '/etc/puppetlabs/puppet/node.rb',
+  #server_reports      => 'puppetdb,foreman',
+  server_storeconfigs => true,
+  server_common_modules_path => [],
+  server_ssl_protocols => ['TLSv1', 'TLSv1.1', 'TLSv1.2'],
+  server_cipher_suites => $ciphers,
+}
+
+class { 'puppetdb':
+  manage_package_repo => false,
+  ssl_protocols => 'TLSv1, TLSv1.1, TLSv1.2',
+  cipher_suites => $ciphers.join(', '),
+}
+
+class { '::puppetdb::master::config':
+  manage_storeconfigs     => false,
+  manage_report_processor => false,
+}
+
+class { 'foreman':
+  initial_admin_password => 'installroot',
+}
+
+class{'::foreman_proxy':
+  puppet   => true,
+  puppetca => true,
+  tftp     => false,
+  dhcp     => false,
+  dns      => false,
+  bmc      => false,
+  realm    => false,
+}
